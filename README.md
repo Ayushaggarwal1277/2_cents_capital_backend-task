@@ -365,21 +365,62 @@ This design guarantees **correctness** by ensuring that all state-modifying oper
 ---
 
 ### 6.3. Persistence & Recovery: WAL + Event Replay
-To ensure durability and resilience against crashes, the system uses a Write-Ahead Log (WAL) and Event Replay strategy, inspired by the Event Sourcing pattern,,,,,,,,,,,,,,,,,,,,,,,.
+To ensure **durability and resilience** against crashes, the system uses a **Write-Ahead Log (WAL)** and **Event Replay** strategy, inspired by the Event Sourcing pattern.
 
-Write-Ahead Log (WAL): The system's "source of truth" is the event_log table in PostgreSQL. When the consumer loop processes a task, its very first action is to write the raw command (e.g., NEW_ORDER or CANCEL_ORDER) to this append-only table,,,,,,,,,,,,,,,,,,,,,,,. This guarantees that even if the server crashes during processing, the client's intent is durably saved.
+#### **Write-Ahead Log (WAL)**
+The system's **"source of truth"** is the `event_log` table in PostgreSQL. When the consumer loop processes a task, its very first action is to write the raw command (e.g., `NEW_ORDER` or `CANCEL_ORDER`) to this append-only table. This guarantees that even if the server crashes during processing, the client's intent is durably saved.
 
-Transactional Persistence: All database changes that result from a processed event (e.g., updating two orders and inserting one trade) are wrapped in a single PostgreSQL transaction (BEGIN/COMMIT/ROLLBACK) [], [], [], [], [],,,,,,,,,,,,,,,,,,, [], [], [], [], [], [],,,,, [], [], [], [],,,,, [], []. This ensures the database state is always atomic and consistent (ACID),,,,,,,,,,,,,,,,,,,,,,,.   
+#### **Transactional Persistence**
+All database changes that result from a processed event (e.g., updating two orders and inserting one trade) are wrapped in a single PostgreSQL transaction (`BEGIN`/`COMMIT`/`ROLLBACK`). This ensures the database state is always **atomic and consistent** (ACID).
 
-State Recovery: On application startup, the recoverState function runs. It loads the most recent order book snapshot (if one exists) and then queries the event_log for all events that occurred after that snapshot [],,,,,,,,,,,,, [],,,,,,,,, []. It replays these events, one by one, through the in-memory OrderBook.js instance. This deterministically rebuilds the order book to its exact pre-crash state, allowing the server to resume operations with zero data loss.   
+#### **State Recovery**
+On application startup, the `recoverState` function runs. It:
+1. Loads the most recent order book snapshot (if one exists)
+2. Queries the `event_log` for all events that occurred after that snapshot
+3. Replays these events, one by one, through the in-memory `OrderBook.js` instance
 
-6.4. Performance & Data Structure
+This **deterministically rebuilds** the order book to its exact pre-crash state, allowing the server to resume operations with **zero data loss**.
+
+---
+
+### 6.4. Performance & Data Structure
 The matching engine's performance is dictated by its underlying data structures. This implementation evolved to balance simplicity and performance.
 
-Price Levels: Price levels for both bids and asks are stored in a Doubly Linked List, sorted by price. bestBid and bestAsk pointers provide O(1) access to the best price.
+#### **Price Levels**
+Price levels for both bids and asks are stored in a **Doubly Linked List**, sorted by price. `bestBid` and `bestAsk` pointers provide **O(1) access** to the best price.
 
-Order Queues: Each price level contains a Doubly Linked List of Order objects. This provides O(1) time complexity for adding new orders (enqueuing to the tail) and matching orders (dequeuing from the head), perfectly implementing price-time priority.
+#### **Order Queues**
+Each price level contains a **Doubly Linked List** of `Order` objects. This provides **O(1) time complexity** for:
+- Adding new orders (enqueuing to the tail)
+- Matching orders (dequeuing from the head)
+- Perfectly implementing **price-time priority**
 
-Order Lookup: A central Map (ordersById) stores a direct reference to every open order, allowing for O(1) lookups and cancellations.
+#### **Order Lookup**
+A central `Map` (`ordersById`) stores a direct reference to every open order, allowing for **O(1) lookups and cancellations**.
 
-This doubly linked list architecture provides excellent O(1) performance for matching, cancellation, and retrieving the best price. However, as revealed in the load tests, it has a trade-off: adding a new order at a price level that does not already exist requires a linear scan (O(M)) of the price level list to find the correct insertion point. Under heavy, sustained load with many random prices, this O(M) operation can become a bottleneck and block the Node.js event loop.
+#### **Trade-offs**
+This doubly linked list architecture provides excellent **O(1) performance** for matching, cancellation, and retrieving the best price. However, as revealed in the load tests, it has a trade-off:
+
+ **Adding a new order at a price level that does not already exist** requires a **linear scan (O(M))** of the price level list to find the correct insertion point. Under heavy, sustained load with many random prices, this O(M) operation can become a bottleneck and block the Node.js event loop.
+
+**Potential Optimization:** Replace the price level linked list with a **Red-Black Tree** or **Skip List** to achieve O(log M) insertion while maintaining O(1) access to the best price.
+
+---
+
+##  Summary
+
+This trading engine demonstrates:
+-  High-throughput order ingestion (producer-consumer pattern)
+-  Correct order matching with price-time priority
+-  Durability via WAL and event sourcing
+-  Real-time updates via SSE
+-  Observable metrics for monitoring
+-  Comprehensive test coverage
+
+**Built with:** Node.js, Express, PostgreSQL, Redis, Docker
+
+**Repository:** [https://github.com/Ayushaggarwal1277/2_cents_capital_backend-task](https://github.com/Ayushaggarwal1277/2_cents_capital_backend-task)
+
+---
+
+**Made with  for high-performance trading systems**
