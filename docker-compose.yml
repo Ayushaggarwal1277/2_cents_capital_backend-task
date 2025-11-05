@@ -1,0 +1,44 @@
+version: '3.8'
+
+services:
+  # Our Node.js Application
+  app:
+    build: . # Build the Dockerfile in the current directory
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - POSTGRES_HOST=postgres # Use the service name as the host
+      - REDIS_HOST=redis     # Use the service name as the host
+    depends_on:
+      redis:
+        condition: service_started
+      postgres:
+        condition: service_healthy # Wait for postgres to be ready
+
+  # PostgreSQL Database
+  postgres:
+    image: "postgres:13-alpine"
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_USER=user
+      - POSTGRES_PASSWORD=password
+      - POSTGRES_DB=trading_engine
+    volumes:
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user -d trading_engine"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis Cache
+  redis:
+    image: "redis:alpine"
+    ports:
+      - "6379:6379"
+
+volumes:
+  postgres_data:
