@@ -352,7 +352,7 @@ The Express.js API endpoints act as concurrent **"producers"**. Thanks to Node.j
 
 #### **Consumer**
 A single, asynchronous `processQueue` loop is the **"consumer"**. It:
-- Pulls **one�and only one�item** from the queue at a time
+- Pulls **one�and only one�item** from the queue at a time
 - Performs all the state-changing logic:
   - Logging to the WAL
   - Executing the match
@@ -401,21 +401,21 @@ A central `Map` (`ordersById`) stores a direct reference to every open order, al
 #### **Trade-offs**
 This doubly linked list architecture provides excellent **O(1) performance** for matching, cancellation, and retrieving the best price. However, as revealed in the load tests, it has a trade-off:
 
- **Adding a new order at a price level that does not already exist** requires a **linear scan (O(M))** of the price level list to find the correct insertion point. Under heavy, sustained load with many random prices, this O(M) operation can become a bottleneck and block the Node.js event loop.
+⚠️ **Adding a new order at a price level that does not already exist** requires a **linear scan (O(M))** of the price level list to find the correct insertion point. Under heavy, sustained load with many random prices, this O(M) operation can become a bottleneck and block the Node.js event loop.
 
 **Potential Optimization:** Replace the price level linked list with a **Red-Black Tree** or **Skip List** to achieve O(log M) insertion while maintaining O(1) access to the best price.
 
 ---
 
-##  Summary
+## 🎉 Summary
 
 This trading engine demonstrates:
--  High-throughput order ingestion (producer-consumer pattern)
--  Correct order matching with price-time priority
--  Durability via WAL and event sourcing
--  Real-time updates via SSE
--  Observable metrics for monitoring
--  Comprehensive test coverage
+- ✅ High-throughput order ingestion (producer-consumer pattern)
+- ✅ Correct order matching with price-time priority
+- ✅ Durability via WAL and event sourcing
+- ✅ Real-time updates via SSE
+- ✅ Observable metrics for monitoring
+- ✅ Comprehensive test coverage
 
 **Built with:** Node.js, Express, PostgreSQL, Redis, Docker
 
@@ -423,4 +423,4 @@ This trading engine demonstrates:
 
 ---
 
-**Made with  for high-performance trading systems**
+**Made with ❤️ for high-performance trading systems**
